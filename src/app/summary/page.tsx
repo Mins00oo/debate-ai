@@ -198,7 +198,6 @@ export default function SummaryPage() {
                 >
                   🟣 Opus에게 분석 요청하기
                 </Button>
-                <p className="text-xs text-muted-foreground">약 $0.02~0.05 비용이 발생합니다</p>
               </div>
             </CardContent>
           </Card>
