@@ -79,11 +79,26 @@ export async function* orchestrateDebateTurn(
       };
     }
   } catch (error) {
+    // 에러 메시지 정리 (raw JSON/스택트레이스 제거)
+    let errorMsg = '알 수 없는 오류가 발생했습니다.';
+    if (error instanceof Error) {
+      const msg = error.message;
+      if (msg.includes('429') || msg.includes('Too Many Requests')) {
+        errorMsg = `${panelist.name} API 호출 한도를 초과했습니다. 잠시 후 다시 시도해주세요.`;
+      } else if (msg.includes('401') || msg.includes('Incorrect API key')) {
+        errorMsg = `${panelist.name} API 키가 유효하지 않습니다. 설정을 확인해주세요.`;
+      } else if (msg.includes('404') || msg.includes('not_found')) {
+        errorMsg = `${panelist.name} 모델을 찾을 수 없습니다. 모델 ID를 확인해주세요.`;
+      } else if (msg.includes('timeout') || msg.includes('ETIMEDOUT')) {
+        errorMsg = `${panelist.name} 응답 시간이 초과되었습니다.`;
+      } else {
+        // 긴 JSON 에러는 첫 100자만
+        errorMsg = msg.length > 100 ? msg.substring(0, 100) + '...' : msg;
+      }
+    }
     yield {
       type: 'error',
-      data: {
-        message: error instanceof Error ? error.message : '알 수 없는 오류가 발생했습니다.',
-      },
+      data: { message: errorMsg },
     };
   }
 }

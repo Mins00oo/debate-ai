@@ -12,7 +12,7 @@ export interface ModelDefinition {
 
 export const SUPPORTED_MODELS: ModelDefinition[] = [
   {
-    id: 'claude-sonnet-4-6-20250514',
+    id: 'claude-sonnet-4-6',
     name: 'Claude Sonnet 4.6',
     provider: 'anthropic',
     description: '빠르고 균형잡힌 성능',
@@ -20,7 +20,7 @@ export const SUPPORTED_MODELS: ModelDefinition[] = [
     defaultAvatar: '🟣',
   },
   {
-    id: 'claude-opus-4-6-20250514',
+    id: 'claude-opus-4-6',
     name: 'Claude Opus 4.6',
     provider: 'anthropic',
     description: '가장 깊은 추론',

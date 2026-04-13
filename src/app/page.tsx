@@ -19,8 +19,8 @@ export default function SetupPage() {
   const [topic, setTopic] = useState('');
   const [mode, setMode] = useState<DebateMode>('debate');
   const [panelists, setPanelists] = useState<Panelist[]>([
-    createPanelist('claude-sonnet-4-6-20250514', 0),
-    createPanelist('gpt-5.2', 1),
+    createPanelist('claude-sonnet-4-6', 0),
+    createPanelist('gemini-2.5-pro', 1),
   ]);
   const [rounds, setRounds] = useState(5);
   const [turnLength, setTurnLength] = useState<TurnLengthPreset>('medium');
