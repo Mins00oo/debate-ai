@@ -81,7 +81,7 @@ export default function SummaryPage() {
     md += `- 날짜: ${new Date().toLocaleDateString('ko-KR')}\n\n`;
 
     if (aiSummary) {
-      md += `## Opus 분석 요약\n\n${aiSummary.summary}\n\n`;
+      md += `## AI 분석 요약\n\n${aiSummary.summary}\n\n`;
       md += `### 각 참가자 입장\n`;
       for (const p of aiSummary.positions) {
         md += `- **${p.name}**: ${p.stance}\n`;
@@ -155,7 +155,7 @@ export default function SummaryPage() {
             <Badge variant="secondary">{new Date().toLocaleDateString('ko-KR')}</Badge>
             {aiSummary && (
               <Badge className="bg-violet-100 text-violet-700 border-violet-300">
-                🟣 Opus 4.6 분석 완료
+                🧠 AI 분석 완료
               </Badge>
             )}
           </div>
@@ -186,9 +186,9 @@ export default function SummaryPage() {
               <div className="flex flex-col items-center gap-4 text-center">
                 <span className="text-5xl">🧠</span>
                 <div>
-                  <h3 className="font-bold text-lg text-violet-800">AI 분석가에게 요약을 맡겨볼까요?</h3>
+                  <h3 className="font-bold text-lg text-violet-800">AI에게 토론 분석을 맡겨볼까요?</h3>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Claude Opus 4.6이 토론 전체를 읽고<br />
+                    토론 전체를 읽고<br />
                     합의점, 쟁점, 핵심 인사이트를 정리해드립니다
                   </p>
                 </div>
@@ -196,7 +196,7 @@ export default function SummaryPage() {
                   onClick={requestSummary}
                   className="bg-violet-600 hover:bg-violet-700 text-white px-6 py-5 rounded-xl text-base shadow-md hover:shadow-lg transition-all hover:scale-[1.02]"
                 >
-                  🟣 Opus에게 분석 요청하기
+                  🧠 AI에게 분석 요청하기
                 </Button>
               </div>
             </CardContent>
@@ -210,7 +210,7 @@ export default function SummaryPage() {
               <div className="flex flex-col items-center gap-3">
                 <span className="text-4xl animate-pulse">🧠</span>
                 <div className="text-center">
-                  <p className="font-semibold text-violet-700">Opus가 토론을 분석하고 있어요...</p>
+                  <p className="font-semibold text-violet-700">AI가 토론을 분석하고 있어요...</p>
                   <p className="text-xs text-muted-foreground mt-1">전체 발언을 꼼꼼히 읽는 중</p>
                 </div>
                 <div className="flex gap-1">
@@ -252,7 +252,7 @@ export default function SummaryPage() {
             <Card className="border-2 border-violet-200">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  🟣 Opus 분석 요약
+                  🧠 AI 분석 요약
                 </CardTitle>
               </CardHeader>
               <CardContent>
