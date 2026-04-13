@@ -55,7 +55,7 @@ export async function* orchestrateDebateTurn(
       model: panelist.model,
       systemPrompt,
       messages: chatMessages,
-      maxTokens: config.maxTokensPerTurn,
+      maxTokens: Math.max(config.maxTokensPerTurn * 2, 800),
     })) {
       tokenCount++;
       yield { type: 'token', data: { content: token } };

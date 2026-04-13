@@ -23,7 +23,7 @@ export default function SetupPage() {
     createPanelist('gemini-2.5-pro', 1),
   ]);
   const [rounds, setRounds] = useState(5);
-  const [turnLength, setTurnLength] = useState<TurnLengthPreset>('medium');
+  const [turnLength, setTurnLength] = useState<TurnLengthPreset>('long');
 
   const canStart = topic.trim().length > 0 && panelists.length >= 2;
 

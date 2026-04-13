@@ -55,10 +55,10 @@ export const SUPPORTED_MODELS: ModelDefinition[] = [
 
 // 발언 길이 프리셋
 export const TURN_LENGTH_PRESETS: Record<TurnLengthPreset, { label: string; maxTokens: number }> = {
-  short: { label: '짧게 (~150자)', maxTokens: 200 },
-  medium: { label: '보통 (~300자)', maxTokens: 400 },
-  long: { label: '길게 (~600자)', maxTokens: 800 },
-  'very-long': { label: '매우 길게 (~900자)', maxTokens: 1200 },
+  short: { label: '짧게 (~200자)', maxTokens: 300 },
+  medium: { label: '보통 (~400자)', maxTokens: 600 },
+  long: { label: '길게 (~700자)', maxTokens: 1000 },
+  'very-long': { label: '매우 길게 (~1000자)', maxTokens: 1500 },
 };
 
 // 헬퍼 함수
