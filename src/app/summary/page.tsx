@@ -38,34 +38,29 @@ export default function SummaryPage() {
     }
   }, [config, router]);
 
-  // 페이지 진입 시 Opus 요약 자동 생성
-  useEffect(() => {
-    if (!config || !messages.length || aiSummary || summaryLoading) return;
-
-    async function fetchSummary() {
-      setSummaryLoading(true);
-      setSummaryError(null);
-      try {
-        const res = await fetch('/api/debate/summarize', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ config, messages }),
-        });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({ error: '요약 생성 실패' }));
-          throw new Error(err.error);
-        }
-        const data: AISummary = await res.json();
-        setAiSummary(data);
-      } catch (err) {
-        setSummaryError(err instanceof Error ? err.message : '요약 생성 실패');
-      } finally {
-        setSummaryLoading(false);
+  // Opus 요약 수동 트리거
+  const requestSummary = async () => {
+    if (!config || !messages.length) return;
+    setSummaryLoading(true);
+    setSummaryError(null);
+    try {
+      const res = await fetch('/api/debate/summarize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config, messages }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: '요약 생성 실패' }));
+        throw new Error(err.error);
       }
+      const data: AISummary = await res.json();
+      setAiSummary(data);
+    } catch (err) {
+      setSummaryError(err instanceof Error ? err.message : '요약 생성 실패');
+    } finally {
+      setSummaryLoading(false);
     }
-
-    fetchSummary();
-  }, [config, messages, aiSummary, summaryLoading]);
+  };
 
   // 통계
   const stats = useMemo(() => {
@@ -158,9 +153,11 @@ export default function SummaryPage() {
             <Badge variant="outline">{modeLabels[config.mode]}</Badge>
             <Badge variant="secondary">{stats?.totalRounds}라운드</Badge>
             <Badge variant="secondary">{new Date().toLocaleDateString('ko-KR')}</Badge>
-            <Badge className="bg-violet-100 text-violet-700 border-violet-300">
-              🟣 Opus 4.6 분석
-            </Badge>
+            {aiSummary && (
+              <Badge className="bg-violet-100 text-violet-700 border-violet-300">
+                🟣 Opus 4.6 분석 완료
+              </Badge>
+            )}
           </div>
         </div>
 
@@ -182,16 +179,41 @@ export default function SummaryPage() {
           ))}
         </div>
 
+        {/* Opus 요약 - 요청 전 */}
+        {!aiSummary && !summaryLoading && !summaryError && (
+          <Card className="border-2 border-dashed border-violet-300 bg-gradient-to-br from-violet-50 to-purple-50">
+            <CardContent className="py-8">
+              <div className="flex flex-col items-center gap-4 text-center">
+                <span className="text-5xl">🧠</span>
+                <div>
+                  <h3 className="font-bold text-lg text-violet-800">AI 분석가에게 요약을 맡겨볼까요?</h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Claude Opus 4.6이 토론 전체를 읽고<br />
+                    합의점, 쟁점, 핵심 인사이트를 정리해드립니다
+                  </p>
+                </div>
+                <Button
+                  onClick={requestSummary}
+                  className="bg-violet-600 hover:bg-violet-700 text-white px-6 py-5 rounded-xl text-base shadow-md hover:shadow-lg transition-all hover:scale-[1.02]"
+                >
+                  🟣 Opus에게 분석 요청하기
+                </Button>
+                <p className="text-xs text-muted-foreground">약 $0.02~0.05 비용이 발생합니다</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Opus 요약 - 로딩 */}
         {summaryLoading && (
-          <Card className="border-2 border-violet-300">
+          <Card className="border-2 border-violet-300 bg-violet-50/50">
             <CardContent className="py-8">
               <div className="flex flex-col items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl">🟣</span>
-                  <span className="font-semibold text-violet-700">Claude Opus 4.6</span>
+                <span className="text-4xl animate-pulse">🧠</span>
+                <div className="text-center">
+                  <p className="font-semibold text-violet-700">Opus가 토론을 분석하고 있어요...</p>
+                  <p className="text-xs text-muted-foreground mt-1">전체 발언을 꼼꼼히 읽는 중</p>
                 </div>
-                <p className="text-sm text-muted-foreground">토론 전체를 분석 중...</p>
                 <div className="flex gap-1">
                   {[0, 1, 2].map((i) => (
                     <span
@@ -209,15 +231,16 @@ export default function SummaryPage() {
         {/* Opus 요약 - 에러 */}
         {summaryError && (
           <Card className="border-2 border-red-300 bg-red-50">
-            <CardContent className="py-4">
-              <p className="text-sm text-red-700">⚠️ 요약 생성 실패: {summaryError}</p>
+            <CardContent className="py-6 text-center">
+              <span className="text-3xl">😵</span>
+              <p className="text-sm text-red-700 mt-2">요약 생성에 실패했어요: {summaryError}</p>
               <Button
                 variant="outline"
                 size="sm"
-                className="mt-2"
-                onClick={() => { setAiSummary(null); setSummaryError(null); }}
+                className="mt-3"
+                onClick={() => { setSummaryError(null); requestSummary(); }}
               >
-                다시 시도
+                🔄 다시 시도
               </Button>
             </CardContent>
           </Card>
