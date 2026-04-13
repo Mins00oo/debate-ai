@@ -10,22 +10,22 @@ interface ModelSelectorProps {
   onChange: (panelists: Panelist[]) => void;
 }
 
-const PANELIST_COLORS = [
-  { color: '#8B5CF6', avatar: '🟣', bgClass: 'bg-violet-100 border-violet-300' },
-  { color: '#10B981', avatar: '🟢', bgClass: 'bg-emerald-100 border-emerald-300' },
-  { color: '#3B82F6', avatar: '🔵', bgClass: 'bg-blue-100 border-blue-300' },
+const PANELIST_PRESETS = [
+  { nickname: '패널 A', color: '#8B5CF6', avatar: '🟣', bgClass: 'bg-violet-100 border-violet-300' },
+  { nickname: '패널 B', color: '#10B981', avatar: '🟢', bgClass: 'bg-emerald-100 border-emerald-300' },
+  { nickname: '패널 C', color: '#3B82F6', avatar: '🔵', bgClass: 'bg-blue-100 border-blue-300' },
 ];
 
 function createPanelist(modelId: string, index: number): Panelist {
   const model = SUPPORTED_MODELS.find((m) => m.id === modelId);
-  const colorSet = PANELIST_COLORS[index] ?? PANELIST_COLORS[0];
+  const preset = PANELIST_PRESETS[index] ?? PANELIST_PRESETS[0];
   return {
     id: `panelist-${index}`,
-    name: model?.name ?? 'Unknown',
+    name: `${preset.nickname} (${model?.name ?? 'Unknown'})`,
     provider: model?.provider ?? 'anthropic',
     model: modelId,
-    color: colorSet.color,
-    avatar: colorSet.avatar,
+    color: preset.color,
+    avatar: preset.avatar,
   };
 }
 
@@ -50,7 +50,11 @@ export function ModelSelector({ panelists, onChange }: ModelSelectorProps) {
     if (panelists.length <= 2) return;
     const updated = panelists.filter((_, i) => i !== index);
     // 인덱스 재정렬
-    onChange(updated.map((p, i) => ({ ...p, id: `panelist-${i}`, color: PANELIST_COLORS[i].color, avatar: PANELIST_COLORS[i].avatar })));
+    onChange(updated.map((p, i) => {
+      const preset = PANELIST_PRESETS[i];
+      const model = SUPPORTED_MODELS.find((m) => m.id === p.model);
+      return { ...p, id: `panelist-${i}`, name: `${preset.nickname} (${model?.name ?? 'Unknown'})`, color: preset.color, avatar: preset.avatar };
+    }));
   };
 
   return (
@@ -65,11 +69,11 @@ export function ModelSelector({ panelists, onChange }: ModelSelectorProps) {
         {panelists.map((panelist, index) => (
           <div
             key={panelist.id}
-            className={`relative rounded-xl border-2 p-4 space-y-2 ${PANELIST_COLORS[index]?.bgClass ?? ''}`}
+            className={`relative rounded-xl border-2 p-4 space-y-2 ${PANELIST_PRESETS[index]?.bgClass ?? ''}`}
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">
-                {PANELIST_COLORS[index]?.avatar} 패널리스트 {index + 1}
+                {PANELIST_PRESETS[index]?.avatar} {PANELIST_PRESETS[index]?.nickname}
               </span>
               {panelists.length > 2 && (
                 <button
@@ -92,9 +96,6 @@ export function ModelSelector({ panelists, onChange }: ModelSelectorProps) {
                     {models.map((model) => (
                       <SelectItem key={model.id} value={model.id}>
                         {model.name}
-                        <span className="text-muted-foreground ml-1 text-xs">
-                          — {model.description}
-                        </span>
                       </SelectItem>
                     ))}
                   </SelectGroup>
