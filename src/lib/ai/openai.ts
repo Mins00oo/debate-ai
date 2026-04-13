@@ -13,7 +13,7 @@ export class OpenAIClient implements AIClient {
   async *streamChat(params: StreamChatParams): AsyncIterable<string> {
     const stream = await this.client.chat.completions.create({
       model: params.model,
-      max_tokens: params.maxTokens,
+      max_completion_tokens: params.maxTokens,
       stream: true,
       messages: [
         { role: 'system' as const, content: params.systemPrompt },

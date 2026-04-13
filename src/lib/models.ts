@@ -28,11 +28,19 @@ export const SUPPORTED_MODELS: ModelDefinition[] = [
     defaultAvatar: '🟣',
   },
   {
-    id: 'gpt-5.2',
-    name: 'GPT-5.2',
+    id: 'gpt-5.4',
+    name: 'GPT-5.4',
     provider: 'openai',
     description: '최신 GPT 모델',
     defaultColor: '#10B981',
+    defaultAvatar: '🟢',
+  },
+  {
+    id: 'gpt-5.2',
+    name: 'GPT-5.2',
+    provider: 'openai',
+    description: 'GPT 5세대',
+    defaultColor: '#059669',
     defaultAvatar: '🟢',
   },
   {
