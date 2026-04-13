@@ -44,8 +44,13 @@ export function getFollowUpPrompt(
     prompt += `[사회자 코멘트]\n${moderatorMessage}\n\n`;
   }
 
-  prompt += `위 발언들을 참고하여 당신의 차례에 발언하세요.\n`;
-  prompt += `이전 발언자들의 주장에 대해 ${getModeAction(mode)}하세요.`;
+  if (mode === 'free') {
+    prompt += `위 발언들은 참고만 하세요. 이전 발언에 반응하거나 반박할 필요 없습니다.\n`;
+    prompt += `당신만의 독립적인 관점에서 자유롭게 의견을 말하세요.`;
+  } else {
+    prompt += `위 발언들을 참고하여 당신의 차례에 발언하세요.\n`;
+    prompt += `이전 발언자들의 주장에 대해 ${getModeAction(mode)}하세요.`;
+  }
 
   return prompt;
 }
