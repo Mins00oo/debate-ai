@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,9 +16,21 @@ const modeLabels: Record<DebateMode, string> = {
   free: '💭 자유토론',
 };
 
+interface AISummary {
+  summary: string;
+  positions: { name: string; stance: string }[];
+  agreements: string[];
+  disagreements: string[];
+  insights: string[];
+  verdict: string;
+}
+
 export default function SummaryPage() {
   const router = useRouter();
   const { config, messages, reset } = useDebateStore();
+  const [aiSummary, setAiSummary] = useState<AISummary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!config) {
@@ -26,20 +38,34 @@ export default function SummaryPage() {
     }
   }, [config, router]);
 
-  // 패널리스트별 마지막 발언 추출
-  const lastPositions = useMemo(() => {
-    if (!config) return [];
-    return config.panelists.map((p) => {
-      const lastMsg = [...messages]
-        .reverse()
-        .find((m) => m.panelistId === p.id);
-      return {
-        panelist: p,
-        content: lastMsg?.content ?? '(발언 없음)',
-        round: lastMsg?.round ?? 0,
-      };
-    });
-  }, [config, messages]);
+  // 페이지 진입 시 Opus 요약 자동 생성
+  useEffect(() => {
+    if (!config || !messages.length || aiSummary || summaryLoading) return;
+
+    async function fetchSummary() {
+      setSummaryLoading(true);
+      setSummaryError(null);
+      try {
+        const res = await fetch('/api/debate/summarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ config, messages }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: '요약 생성 실패' }));
+          throw new Error(err.error);
+        }
+        const data: AISummary = await res.json();
+        setAiSummary(data);
+      } catch (err) {
+        setSummaryError(err instanceof Error ? err.message : '요약 생성 실패');
+      } finally {
+        setSummaryLoading(false);
+      }
+    }
+
+    fetchSummary();
+  }, [config, messages, aiSummary, summaryLoading]);
 
   // 통계
   const stats = useMemo(() => {
@@ -57,19 +83,32 @@ export default function SummaryPage() {
     let md = `# 토론 요약: ${config.topic}\n\n`;
     md += `- 모드: ${modeLabels[config.mode]}\n`;
     md += `- 참가자: ${config.panelists.map((p) => p.name).join(', ')}\n`;
-    md += `- 날짜: ${new Date().toLocaleDateString('ko-KR')}\n\n---\n\n`;
+    md += `- 날짜: ${new Date().toLocaleDateString('ko-KR')}\n\n`;
 
+    if (aiSummary) {
+      md += `## Opus 분석 요약\n\n${aiSummary.summary}\n\n`;
+      md += `### 각 참가자 입장\n`;
+      for (const p of aiSummary.positions) {
+        md += `- **${p.name}**: ${p.stance}\n`;
+      }
+      md += `\n### 합의점\n${aiSummary.agreements.map((a) => `- ${a}`).join('\n')}\n`;
+      md += `\n### 주요 쟁점\n${aiSummary.disagreements.map((d) => `- ${d}`).join('\n')}\n`;
+      md += `\n### 핵심 인사이트\n${aiSummary.insights.map((i) => `- ${i}`).join('\n')}\n`;
+      md += `\n### 분석가 판정\n${aiSummary.verdict}\n`;
+    }
+
+    md += `\n---\n\n## 토론 전문\n\n`;
     let currentRound = 0;
     for (const msg of messages) {
       if (msg.round !== currentRound) {
         currentRound = msg.round;
-        md += `## Round ${currentRound}\n\n`;
+        md += `### Round ${currentRound}\n\n`;
       }
       if (msg.role === 'moderator') {
-        md += `### 👤 사회자\n${msg.content}\n\n`;
+        md += `**👤 사회자**: ${msg.content}\n\n`;
       } else {
         const p = config.panelists.find((x) => x.id === msg.panelistId);
-        md += `### ${p?.avatar ?? '🤖'} ${p?.name ?? 'Unknown'}\n${msg.content}\n\n`;
+        md += `**${p?.avatar ?? '🤖'} ${p?.name ?? 'Unknown'}**: ${msg.content}\n\n`;
       }
     }
 
@@ -85,7 +124,7 @@ export default function SummaryPage() {
   // JSON 내보내기
   const exportJSON = () => {
     if (!config) return;
-    const data = { config, messages, exportedAt: new Date().toISOString() };
+    const data = { config, messages, aiSummary, exportedAt: new Date().toISOString() };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -102,25 +141,26 @@ export default function SummaryPage() {
 
   if (!config) {
     return (
-      <main className="flex-1 flex items-center justify-center">
+      <main className="min-h-screen flex items-center justify-center">
         <p className="text-muted-foreground">토론 데이터를 불러오는 중...</p>
       </main>
     );
   }
 
   return (
-    <main className="flex-1 bg-gradient-to-br from-slate-50 to-gray-50">
+    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-50">
       <div className="max-w-3xl mx-auto py-8 px-4 space-y-6">
         {/* 헤더 */}
         <div className="text-center space-y-2">
           <h1 className="text-3xl font-bold">📋 토론 요약</h1>
-          <p className="text-base text-muted-foreground">
-            {config.topic}
-          </p>
-          <div className="flex items-center justify-center gap-2">
+          <p className="text-base text-muted-foreground">{config.topic}</p>
+          <div className="flex items-center justify-center gap-2 flex-wrap">
             <Badge variant="outline">{modeLabels[config.mode]}</Badge>
             <Badge variant="secondary">{stats?.totalRounds}라운드</Badge>
             <Badge variant="secondary">{new Date().toLocaleDateString('ko-KR')}</Badge>
+            <Badge className="bg-violet-100 text-violet-700 border-violet-300">
+              🟣 Opus 4.6 분석
+            </Badge>
           </div>
         </div>
 
@@ -142,39 +182,162 @@ export default function SummaryPage() {
           ))}
         </div>
 
-        {/* 각 참가자 최종 입장 */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              🎯 각 참가자 최종 발언
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {lastPositions.map(({ panelist, content, round }) => (
-              <div
-                key={panelist.id}
-                className="p-4 rounded-lg border-2"
-                style={{ borderColor: panelist.color, backgroundColor: `${panelist.color}08` }}
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <span>{panelist.avatar}</span>
-                  <span className="font-semibold text-sm" style={{ color: panelist.color }}>
-                    {panelist.name}
-                  </span>
-                  <Badge variant="outline" className="text-xs">Round {round}</Badge>
+        {/* Opus 요약 - 로딩 */}
+        {summaryLoading && (
+          <Card className="border-2 border-violet-300">
+            <CardContent className="py-8">
+              <div className="flex flex-col items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">🟣</span>
+                  <span className="font-semibold text-violet-700">Claude Opus 4.6</span>
                 </div>
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                  {content.length > 500 ? content.slice(0, 500) + '...' : content}
-                </p>
+                <p className="text-sm text-muted-foreground">토론 전체를 분석 중...</p>
+                <div className="flex gap-1">
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="w-2 h-2 bg-violet-400 rounded-full animate-bounce"
+                      style={{ animationDelay: `${i * 150}ms` }}
+                    />
+                  ))}
+                </div>
               </div>
-            ))}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Opus 요약 - 에러 */}
+        {summaryError && (
+          <Card className="border-2 border-red-300 bg-red-50">
+            <CardContent className="py-4">
+              <p className="text-sm text-red-700">⚠️ 요약 생성 실패: {summaryError}</p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={() => { setAiSummary(null); setSummaryError(null); }}
+              >
+                다시 시도
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Opus 요약 - 결과 */}
+        {aiSummary && (
+          <>
+            {/* 전체 요약 */}
+            <Card className="border-2 border-violet-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  🟣 Opus 분석 요약
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm leading-relaxed">{aiSummary.summary}</p>
+              </CardContent>
+            </Card>
+
+            {/* 각 참가자 입장 */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  🎯 각 참가자 최종 입장
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {aiSummary.positions.map((pos) => {
+                  const panelist = config.panelists.find((p) => p.name === pos.name);
+                  return (
+                    <div
+                      key={pos.name}
+                      className="p-3 rounded-lg border-2"
+                      style={{
+                        borderColor: panelist?.color ?? '#E5E7EB',
+                        backgroundColor: `${panelist?.color ?? '#E5E7EB'}08`,
+                      }}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span>{panelist?.avatar ?? '🤖'}</span>
+                        <span className="font-semibold text-sm" style={{ color: panelist?.color }}>
+                          {pos.name}
+                        </span>
+                      </div>
+                      <p className="text-sm leading-relaxed">{pos.stance}</p>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+
+            {/* 합의점 + 쟁점 */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">✅ 합의점</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-1.5">
+                    {aiSummary.agreements.map((a, i) => (
+                      <li key={i} className="text-sm flex gap-2">
+                        <span className="text-emerald-500 shrink-0">•</span>
+                        {a}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">⚡ 주요 쟁점</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-1.5">
+                    {aiSummary.disagreements.map((d, i) => (
+                      <li key={i} className="text-sm flex gap-2">
+                        <span className="text-red-500 shrink-0">•</span>
+                        {d}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* 인사이트 */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">💡 핵심 인사이트</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-1.5">
+                  {aiSummary.insights.map((ins, i) => (
+                    <li key={i} className="text-sm flex gap-2">
+                      <span className="text-amber-500 shrink-0">•</span>
+                      {ins}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+
+            {/* 분석가 판정 */}
+            <Card className="border-2 border-violet-200 bg-violet-50/50">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">🏆 분석가 판정</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm leading-relaxed font-medium">{aiSummary.verdict}</p>
+              </CardContent>
+            </Card>
+          </>
+        )}
 
         <Separator />
 
         {/* 액션 버튼 */}
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3 pb-8">
           <Button variant="outline" onClick={exportMarkdown}>
             📥 Markdown 내보내기
           </Button>

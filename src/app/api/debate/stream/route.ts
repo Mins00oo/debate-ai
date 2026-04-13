@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server';
 import type { StreamRequest } from '@/types/debate';
 import { orchestrateDebateTurn } from '@/lib/orchestrator';
 
+export const maxDuration = 60;
+
 export async function POST(request: NextRequest) {
   try {
     const body: StreamRequest = await request.json();
