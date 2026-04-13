@@ -5,7 +5,11 @@
       "Bash(taskkill //F //IM node.exe)",
       "Bash(npm run:*)",
       "Bash(npm list:*)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(vercel --yes --prod)",
+      "Bash(vercel env:*)",
+      "Bash(vercel --prod)",
+      "Bash(node -e ':*)"
     ]
   }
 }
